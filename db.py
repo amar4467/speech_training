@@ -4,13 +4,17 @@ from config import settings
 
 logger = logging.getLogger(__name__)
 
+_pool = None
+
 async def get_db_pool():
-    try:
-        pool = await asyncpg.create_pool(settings.database_url)
-        return pool
-    except Exception as e:
-        logger.error(f"Failed to connect to database: {e}")
-        raise
+    global _pool
+    if _pool is None:
+        try:
+            _pool = await asyncpg.create_pool(settings.database_url)
+        except Exception as e:
+            logger.error(f"Failed to connect to database: {e}")
+            raise
+    return _pool
 
 async def init_db():
     """Initialize the database schema."""
@@ -26,4 +30,3 @@ async def init_db():
             );
         ''')
         logger.info("Database initialized successfully.")
-    await pool.close()

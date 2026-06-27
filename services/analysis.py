@@ -4,7 +4,7 @@ from config import settings
 
 # Configure Gemini
 genai.configure(api_key=settings.gemini_api_key)
-model = genai.GenerativeModel('gemini-1.5-flash')
+model = genai.GenerativeModel('gemini-2.5-flash')
 
 PROMPT_TEMPLATE = """
 You are a professional speech coach. Analyze this speech transcript and word timestamps.
@@ -22,7 +22,7 @@ Return ONLY valid JSON, no markdown, no explanation:
     "strong_language": <0-100>
   }},
   "highlights": [
-    {{"word": "", "start": 0.0, "end": 0.0, "type": "filler|weak|strong"}}
+    {{"word": "", "start": 0.0, "end": 0.0, "type": "filler|weak|strong", "better_alternative": ""}}
   ],
   "timeline": [
     {{"timestamp": "0:00", "issue": "", "severity": "low|medium|high"}}
@@ -36,6 +36,7 @@ Scoring rules:
 - clarity: judge sentence structure and coherence
 - strong_language: reward assertive words, penalize hedging (maybe, I think, sort of)
 - overall_score: weighted average (fillers 30%, pace 25%, clarity 25%, strong 20%)
+- better_alternative: For filler or weak words in the highlights, provide a confident, alternative sentence or phrase the user could have used instead. If the word was strong, leave this empty.
 """
 
 async def analyze_speech(transcript: str, words: list) -> dict:

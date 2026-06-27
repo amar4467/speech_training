@@ -105,3 +105,30 @@ async def get_report(report_id: uuid.UUID):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/reports")
+async def get_all_reports():
+    """
+    Retrieves all previously saved reports (summary only) ordered by newest first.
+    """
+    try:
+        pool = await get_db_pool()
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(
+                'SELECT id, audio_duration, created_at, report_json FROM reports ORDER BY created_at DESC LIMIT 50'
+            )
+            
+        reports = []
+        for row in rows:
+            report_data = json.loads(row["report_json"])
+            reports.append({
+                "id": str(row["id"]),
+                "audio_duration": row["audio_duration"],
+                "created_at": row["created_at"].isoformat() if row["created_at"] else None,
+                "overall_score": report_data.get("overall_score", 0)
+            })
+            
+        return reports
+    except Exception as e:
+        print(f"Error fetching history: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
